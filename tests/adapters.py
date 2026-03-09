@@ -10,28 +10,52 @@ from jaxtyping import Bool, Float, Int
 from torch import Tensor
 
 
+
+# def run_linear(
+#     d_in: int,
+#     d_out: int,
+#     weights: Float[Tensor, " d_out d_in"],
+#     in_features: Float[Tensor, " ... d_in"],
+# ) -> Float[Tensor, " ... d_out"]:
+#     """
+#     Given the weights of a Linear layer, compute the transformation of a batched input.
+
+#     Args:
+#         in_dim (int): The size of the input dimension
+#         out_dim (int): The size of the output dimension
+#         weights (Float[Tensor, "d_out d_in"]): The linear weights to use
+#         in_features (Float[Tensor, "... d_in"]): The output tensor to apply the function to
+
+#     Returns:
+#         Float[Tensor, "... d_out"]: The transformed output of your linear module.
+#     """
+
+#     raise NotImplementedError
+# 导入自己写好的包
+from cs336_basics.linear import Linear 
 def run_linear(
     d_in: int,
     d_out: int,
-    weights: Float[Tensor, " d_out d_in"],
-    in_features: Float[Tensor, " ... d_in"],
-) -> Float[Tensor, " ... d_out"]:
-    """
-    Given the weights of a Linear layer, compute the transformation of a batched input.
-
-    Args:
-        in_dim (int): The size of the input dimension
-        out_dim (int): The size of the output dimension
-        weights (Float[Tensor, "d_out d_in"]): The linear weights to use
-        in_features (Float[Tensor, "... d_in"]): The output tensor to apply the function to
-
-    Returns:
-        Float[Tensor, "... d_out"]: The transformed output of your linear module.
-    """
-
-    raise NotImplementedError
-
-
+    weights: torch.Tensor,       # 形状: (d_out, d_in)
+    in_features: torch.Tensor,   # 形状: (..., d_in)，这里实际上就是输入张量 x
+) -> torch.Tensor:
+    
+    # 1. 实例化之前编写的 Linear 模块
+    model = Linear(in_features=d_in, out_features=d_out)
+    
+    # 2. 处理权重形状不匹配的问题
+    # 测试框架传入的 weights 是 (d_out, d_in)
+    # 你的模型需要的是 (d_in, d_out)，所以需要转置 (.T)
+    # 使用 .contiguous() 是为了确保转置后的张量在内存中是连续的，避免潜在的报错
+    transposed_weight = weights.T.contiguous()
+    
+    # 3. 使用 load_state_dict 加载权重
+    # 字典的键名 "weight" 必须与你在 Linear 类的 __init__ 中定义的名字 (self.weight) 一致
+    model.load_state_dict({"weight": transposed_weight})
+    
+    # 4. 执行前向传播并返回结果
+    # 注意：这里的参数名 in_features 实际上代表的是输入数据 (相当于平常写的 x)
+    return model(in_features)
 def run_embedding(
     vocab_size: int,
     d_model: int,
